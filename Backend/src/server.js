@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const courseRoutes = require("./routes/courseRoutes");
 const moduleRoutes = require("./routes/moduleRoutes");
 const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes")
 dotenv.config();
 
 const app = express();
@@ -10,7 +11,7 @@ const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
 
-const userRoutes = require("./routes/userRoutes");
+// const userRoutes = require("./routes/userRoutes");
 
 app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);
