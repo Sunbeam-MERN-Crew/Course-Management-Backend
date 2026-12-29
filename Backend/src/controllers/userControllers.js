@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const bcrypt = require("bcrypt"); 
 const { success, error } = require("../utils/apiResponses");
 
 const createUser = async (req, res) => {
@@ -80,12 +81,23 @@ const getUserById = async (req, res) => {
   }
 };
 
-const updateUser = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { full_name, email, password, role, designation } = req.body;
 
-    const sql = `
+const updateUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { full_name, email, password, role, designation } = req.body;
+
+        // Validate required fields
+        if (!full_name || !email || !password || !role) {
+            return res.status(400).json(
+                error("Full name, email, password and role are required")
+            );
+        }
+
+        // Generate bcrypt hash
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const sql = `
             UPDATE users
             SET
                 full_name = ?,
@@ -96,28 +108,40 @@ const updateUser = async (req, res) => {
             WHERE user_id = ? AND status = 'ACTIVE'
         `;
 
-    const [result] = await db.execute(sql, [
-      full_name,
-      email,
-      password,
-      role,
-      designation,
-      id,
-    ]);
+        const [result] = await db.execute(sql, [
+            full_name,
+            email,
+            hashedPassword,
+            role,
+            designation || null,
+            id
+        ]);
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json(error("User not found"));
+        if (result.affectedRows === 0) {
+            return res.status(404).json(
+                error("User not found or no changes made")
+            );
+        }
+
+        return res.status(200).json(
+            success({
+                message: "User updated successfully"
+            })
+        );
+
+    } catch (err) {
+        console.error("Update User Error:", err);
+
+        if (err.code === "ER_DUP_ENTRY") {
+            return res.status(409).json(
+                error("Email already exists")
+            );
+        }
+
+        return res.status(500).json(
+            error("Error updating user")
+        );
     }
-
-    return res
-      .status(200)
-      .json(success({ message: "user updated successfully" }));
-  } catch (err) {
-    // console.error("Update User Error:", err);
-    // Log error details for debugging
-
-    return res.status(500).json(error("Error updating user"));
-  }
 };
 
 const deleteUser = async (req, res) => {
