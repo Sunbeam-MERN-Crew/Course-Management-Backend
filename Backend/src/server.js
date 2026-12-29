@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const courseRoutes = require("./routes/courseRoutes");
 const moduleRoutes = require("./routes/moduleRoutes");
 const scheduleRoutes = require("./routes/scheduleRoutes")
+const teachinglogsRoutes = require("./routes/teachinglogsRoutes");
 const userRoutes = require("./routes/userRoutes");
 
 dotenv.config();
@@ -17,7 +18,8 @@ const userRoutes = require("./routes/userRoutes");
 app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/modules", moduleRoutes);
-app.use("/api/schedules",scheduleRoutes)
+app.use("/api/schedules",scheduleRoutes);
+app.use("/api/logs", teachinglogsRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on port: ${PORT}`);
