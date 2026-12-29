@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const courseRoutes = require("./routes/courseRoutes");
 const moduleRoutes = require("./routes/moduleRoutes");
 const scheduleRoutes = require("./routes/scheduleRoutes")
+const userRoutes = require("./routes/userRoutes");
 
 dotenv.config();
 
