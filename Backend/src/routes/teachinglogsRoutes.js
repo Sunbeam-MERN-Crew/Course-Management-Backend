@@ -13,10 +13,10 @@ const {
     reviewTeachingLog
 } = require("../controllers/teachinglogsController");
 
-// Protect every route below this line
+// Protect every route
 router.use(authenticate);
 
-router.post("/add" ,  addTeachingLog);
+router.post("/add", addTeachingLog);
 router.get("/my", getMyLogs);
 router.get("/all", getAllLogs);
 router.get("/:logId", getLogById);
