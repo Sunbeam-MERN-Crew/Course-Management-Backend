@@ -1,7 +1,10 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
+const { authenticate } = require("../middlewares/authMiddleware");
 
 const { createUser,getAllUsers,getUserById,updateUser,deleteUser } = require("../controllers/userControllers");
+
+router.use(authenticate);
 
 router.post("/",createUser);
 

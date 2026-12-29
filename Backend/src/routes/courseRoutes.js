@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { authenticate } = require('../middlewares/authMiddleware');
 
 const {
   createCourse,
@@ -8,6 +9,9 @@ const {
   updateCourse,
   deleteCourse,
 } = require("../controllers/courseController");
+
+// Apply authentication to all course routes
+router.use(authenticate);
 
 // Create a new course
 router.post("/", createCourse);

@@ -1,5 +1,7 @@
 
 const express = require("express");
+const { authenticate } = require('../middlewares/authMiddleware');
+
 const router = express.Router();
 
 const {
@@ -11,6 +13,8 @@ const {
     patchModule,
     deleteModule
 } = require("../controllers/moduleController");
+
+router.use(authenticate);
 
 // Create a module
 router.post("/", createModule);
