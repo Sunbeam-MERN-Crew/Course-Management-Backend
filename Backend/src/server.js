@@ -7,7 +7,8 @@ const courseRoutes = require("./routes/courseRoutes");
 const moduleRoutes = require("./routes/moduleRoutes");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
-const scheduleRoutes = require("./routes/scheduleRoutes");
+const dailyScheduleRoutes = require("./routes/dailyScheduleRoutes");
+const weeklyScheduleRoutes = require("./routes/weeklyScheduleRoutes");
 const teachinglogsRoutes = require("./routes/teachinglogsRoutes");
 const staffRoutes = require("./routes/staffRoutes");
 
@@ -20,7 +21,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/modules", moduleRoutes);
 app.use("/api/auth", authRoutes);
-app.use("/api/schedules", scheduleRoutes);
+app.use("/api/schedules/weekly", weeklyScheduleRoutes);
+app.use("/api/schedules", dailyScheduleRoutes);
 app.use("/api/logs", teachinglogsRoutes);
 app.use("/api/staff", staffRoutes);
 

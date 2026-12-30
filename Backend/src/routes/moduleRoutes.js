@@ -1,40 +1,38 @@
-
 const express = require("express");
-const { authenticate } = require('../middlewares/authMiddleware');
-
 const router = express.Router();
 
+const { authenticate } = require("../middlewares/authMiddleware");
+const authorize = require("../middlewares/authorize");
+
 const {
-    createModule,
-    getAllModules,
-    getModuleById,
-    getModulesByCourseId,
-    updateModule,
-    patchModule,
-    deleteModule
+  createModule,
+  getAllModules,
+  getModuleById,
+  getModulesByCourseId,
+  updateModule,
+  patchModule,
+  deleteModule,
 } = require("../controllers/moduleController");
 
 router.use(authenticate);
 
-// Create a module
-router.post("/", createModule);
+// Create module — ADMIN only
+router.post("/", authorize("ADMIN"), createModule);
 
-// Get all modules
-router.get("/", getAllModules);
+// View modules — ADMIN and STAFF
+router.get("/", authorize("ADMIN", "STAFF"), getAllModules);
+router.get(
+  "/course/:courseId",
+  authorize("ADMIN", "STAFF"),
+  getModulesByCourseId,
+);
+router.get("/:id", authorize("ADMIN", "STAFF"), getModuleById);
 
-// Get modules belonging to a particular course
-router.get("/course/:courseId", getModulesByCourseId);
+// Update module — ADMIN only
+router.put("/:id", authorize("ADMIN"), updateModule);
+router.patch("/:id", authorize("ADMIN"), patchModule);
 
-// Get a particular module
-router.get("/:id", getModuleById);
-
-// Update complete module
-router.put("/:id", updateModule);
-
-// Update selected module fields
-router.patch("/:id", patchModule);
-
-// Delete module
-router.delete("/:id", deleteModule);
+// Delete module — ADMIN only
+router.delete("/:id", authorize("ADMIN"), deleteModule);
 
 module.exports = router;

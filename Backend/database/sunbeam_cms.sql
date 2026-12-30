@@ -891,6 +891,19 @@ CREATE TABLE schedule_staff (
 ) ENGINE = InnoDB;
 
 
+-- MODIFICATION: Support individual teaching logs per assigned staff member
+ALTER TABLE teaching_logs
+    ADD COLUMN staff_id INT UNSIGNED NOT NULL AFTER schedule_id,
+    ADD UNIQUE KEY uq_teaching_log_schedule_staff (schedule_id, staff_id),
+    DROP INDEX schedule_id,
+    ADD INDEX idx_log_staff (staff_id),
+    ADD CONSTRAINT fk_log_staff
+        FOREIGN KEY (staff_id)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT;
+
+
 -- ============================================================
 -- 9. VERIFY DATABASE CREATION
 -- ============================================================
