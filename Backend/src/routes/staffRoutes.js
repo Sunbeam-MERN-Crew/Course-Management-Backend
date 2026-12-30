@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const { authenticate } = require("../middlewares/authMiddleware");
+const authorize = require("../middlewares/authorize");
 
 const {
     addStaff,
@@ -13,8 +14,9 @@ const {
     activateStaff
 } = require("../controllers/staffController");
 
-// Protect all staff routes
+// Protect all staff routes — ADMIN only
 router.use(authenticate);
+router.use(authorize("ADMIN"));
 
 // Staff Management APIs
 router.post("/add", addStaff);
