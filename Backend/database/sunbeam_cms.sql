@@ -726,7 +726,173 @@ DELIMITER ;
 
 
 -- ============================================================
--- 8. VERIFY DATABASE CREATION
+-- 8. MODIFICATIONS: DAILY MULTIPLE STAFF & WEEKLY SCHEDULING
+-- ============================================================
+-- Added weekly scheduling tables, multiple staff assignment
+-- tables (schedule_staff, weekly_session_staff), and ALTER TABLE
+-- on schedules to reference weekly plans and session templates.
+-- ============================================================
+
+CREATE TABLE weekly_schedules (
+    weekly_schedule_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    module_id INT UNSIGNED NOT NULL,
+
+    created_by INT UNSIGNED NOT NULL,
+
+    start_date DATE NOT NULL,
+
+    end_date DATE NOT NULL,
+
+    status ENUM('ACTIVE', 'CANCELLED') NOT NULL DEFAULT 'ACTIVE',
+
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_weekly_schedule_module
+        FOREIGN KEY (module_id)
+        REFERENCES modules(module_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT,
+
+    CONSTRAINT fk_weekly_schedule_creator
+        FOREIGN KEY (created_by)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT,
+
+    CONSTRAINT chk_weekly_schedule_dates
+        CHECK (end_date >= start_date),
+
+    INDEX idx_weekly_schedule_module (module_id),
+
+    INDEX idx_weekly_schedule_creator (created_by),
+
+    INDEX idx_weekly_schedule_dates (start_date, end_date)
+) ENGINE = InnoDB;
+
+
+CREATE TABLE weekly_schedule_working_days (
+    weekly_schedule_id INT UNSIGNED NOT NULL,
+
+    working_day ENUM(
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+        'SATURDAY',
+        'SUNDAY'
+    ) NOT NULL,
+
+    PRIMARY KEY (weekly_schedule_id, working_day),
+
+    CONSTRAINT fk_working_day_weekly_schedule
+        FOREIGN KEY (weekly_schedule_id)
+        REFERENCES weekly_schedules(weekly_schedule_id)
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT
+) ENGINE = InnoDB;
+
+
+CREATE TABLE weekly_schedule_sessions (
+    weekly_session_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    weekly_schedule_id INT UNSIGNED NOT NULL,
+
+    start_time TIME NOT NULL,
+
+    end_time TIME NOT NULL,
+
+    session_type ENUM(
+        'LECTURE',
+        'PRACTICAL',
+        'LAB',
+        'OTHER'
+    ) NOT NULL,
+
+    topic VARCHAR(255),
+
+    CONSTRAINT fk_weekly_session_schedule
+        FOREIGN KEY (weekly_schedule_id)
+        REFERENCES weekly_schedules(weekly_schedule_id)
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT,
+
+    CONSTRAINT chk_weekly_session_time
+        CHECK (end_time > start_time),
+
+    INDEX idx_weekly_session_schedule (weekly_schedule_id)
+) ENGINE = InnoDB;
+
+
+CREATE TABLE weekly_session_staff (
+    weekly_session_id INT UNSIGNED NOT NULL,
+
+    staff_id INT UNSIGNED NOT NULL,
+
+    PRIMARY KEY (weekly_session_id, staff_id),
+
+    CONSTRAINT fk_weekly_session_staff_session
+        FOREIGN KEY (weekly_session_id)
+        REFERENCES weekly_schedule_sessions(weekly_session_id)
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT,
+
+    CONSTRAINT fk_weekly_session_staff_user
+        FOREIGN KEY (staff_id)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT,
+
+    INDEX idx_weekly_session_staff_user (staff_id)
+) ENGINE = InnoDB;
+
+
+ALTER TABLE schedules
+    ADD COLUMN weekly_schedule_id INT UNSIGNED NULL AFTER module_id,
+    ADD COLUMN weekly_session_id INT UNSIGNED NULL AFTER weekly_schedule_id,
+    ADD INDEX idx_schedule_weekly_schedule (weekly_schedule_id),
+    ADD INDEX idx_schedule_weekly_session (weekly_session_id),
+    ADD CONSTRAINT fk_schedule_weekly_schedule
+        FOREIGN KEY (weekly_schedule_id)
+        REFERENCES weekly_schedules(weekly_schedule_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT,
+    ADD CONSTRAINT fk_schedule_weekly_session
+        FOREIGN KEY (weekly_session_id)
+        REFERENCES weekly_schedule_sessions(weekly_session_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT;
+
+
+CREATE TABLE schedule_staff (
+    schedule_id INT UNSIGNED NOT NULL,
+
+    staff_id INT UNSIGNED NOT NULL,
+
+    PRIMARY KEY (schedule_id, staff_id),
+
+    CONSTRAINT fk_schedule_staff_schedule
+        FOREIGN KEY (schedule_id)
+        REFERENCES schedules(schedule_id)
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT,
+
+    CONSTRAINT fk_schedule_staff_user
+        FOREIGN KEY (staff_id)
+        REFERENCES users(user_id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT,
+
+    INDEX idx_schedule_staff_user (staff_id)
+) ENGINE = InnoDB;
+
+
+-- ============================================================
+-- 9. VERIFY DATABASE CREATION
 -- ============================================================
 
 SHOW TABLES;
