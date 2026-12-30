@@ -1,6 +1,7 @@
 const db = require("../config/db");
 const { success, error } = require("../utils/apiResponses");
 
+
 // --------------------------------------------------
 // COMMON VALIDATION FUNCTIONS
 // --------------------------------------------------
@@ -47,10 +48,6 @@ const addTeachingLog = async (req, res) => {
 
         if (!user || !isValidId(user.user_id)) {
             return res.status(401).json(error("Please login first."));
-        }
-
-        if (user.role !== "STAFF") {
-            return res.status(403).json(error("Only staff can add teaching logs."));
         }
 
         const {
@@ -113,14 +110,17 @@ const addTeachingLog = async (req, res) => {
             );
         }
 
-        // Check whether schedule belongs to logged-in staff
+        // Check whether schedule exists, is not cancelled, and logged-in staff is assigned
         const [schedules] = await db.execute(
-            `SELECT schedule_id
-             FROM schedules
-             WHERE schedule_id = ?
-             AND staff_id = ?
-             AND status <> 'CANCELLED'`,
-            [schedule_id, user.user_id]
+            `SELECT s.schedule_id
+             FROM schedules s
+             LEFT JOIN schedule_staff ss
+                ON s.schedule_id = ss.schedule_id AND ss.staff_id = ?
+             WHERE s.schedule_id = ?
+             AND s.status <> 'CANCELLED'
+             AND (ss.staff_id IS NOT NULL OR s.staff_id = ?)
+             LIMIT 1`,
+            [user.user_id, schedule_id, user.user_id]
         );
 
         if (schedules.length === 0) {
@@ -133,6 +133,7 @@ const addTeachingLog = async (req, res) => {
         const sql = `
             INSERT INTO teaching_logs (
                 schedule_id,
+                staff_id,
                 topics_covered,
                 actual_start_time,
                 actual_end_time,
@@ -140,11 +141,12 @@ const addTeachingLog = async (req, res) => {
                 status,
                 submitted_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const [result] = await db.execute(sql, [
             schedule_id,
+            user.user_id,
             topics_covered.trim(),
             actual_start_time || null,
             actual_end_time || null,
@@ -163,7 +165,7 @@ const addTeachingLog = async (req, res) => {
     } catch (err) {
         if (err.code === "ER_DUP_ENTRY") {
             return res.status(409).json(
-                error("A teaching log already exists for this schedule.")
+                error("You have already created a teaching log for this schedule.")
             );
         }
 
@@ -214,7 +216,7 @@ const getMyLogs = async (req, res) => {
             FROM teaching_logs tl
             INNER JOIN schedules s
                 ON tl.schedule_id = s.schedule_id
-            WHERE s.staff_id = ?
+            WHERE tl.staff_id = ?
             ORDER BY tl.created_at DESC
         `;
 
@@ -245,12 +247,6 @@ const getAllLogs = async (req, res) => {
             return res.status(401).json(error("Please login first."));
         }
 
-        if (user.role !== "ADMIN") {
-            return res.status(403).json(
-                error("Only admin can view all teaching logs.")
-            );
-        }
-
         const sql = `
             SELECT
                 tl.log_id,
@@ -275,7 +271,7 @@ const getAllLogs = async (req, res) => {
             INNER JOIN schedules s
                 ON tl.schedule_id = s.schedule_id
             INNER JOIN users u
-                ON s.staff_id = u.user_id
+                ON tl.staff_id = u.user_id
             ORDER BY tl.created_at DESC
         `;
 
@@ -314,7 +310,6 @@ const getLogById = async (req, res) => {
         const sql = `
             SELECT
                 tl.*,
-                s.staff_id,
                 s.schedule_date,
                 s.start_time,
                 s.end_time,
@@ -325,7 +320,7 @@ const getLogById = async (req, res) => {
             INNER JOIN schedules s
                 ON tl.schedule_id = s.schedule_id
             INNER JOIN users u
-                ON s.staff_id = u.user_id
+                ON tl.staff_id = u.user_id
             WHERE tl.log_id = ?
         `;
 
@@ -369,12 +364,6 @@ const updateTeachingLog = async (req, res) => {
             return res.status(401).json(error("Please login first."));
         }
 
-        if (user.role !== "STAFF") {
-            return res.status(403).json(
-                error("Only staff can update their teaching logs.")
-            );
-        }
-
         if (!isValidId(logId)) {
             return res.status(400).json(error("Invalid teaching log ID."));
         }
@@ -391,10 +380,8 @@ const updateTeachingLog = async (req, res) => {
         const [logs] = await db.execute(
             `SELECT tl.log_id, tl.status
              FROM teaching_logs tl
-             INNER JOIN schedules s
-                ON tl.schedule_id = s.schedule_id
              WHERE tl.log_id = ?
-             AND s.staff_id = ?`,
+             AND tl.staff_id = ?`,
             [logId, user.user_id]
         );
 
@@ -402,10 +389,10 @@ const updateTeachingLog = async (req, res) => {
             return res.status(404).json(error("Teaching log not found."));
         }
 
-        if (!["DRAFT", "SUBMITTED"].includes(logs[0].status)) {
-            return res.status(400).json(
-                error("Approved or rejected logs cannot be updated.")
-            );
+        if (logs[0].status !== "DRAFT") {
+        return res
+            .status(400)
+            .json(error("Only draft teaching logs can be updated."));
         }
 
         // Validate fields
@@ -510,12 +497,6 @@ const deleteTeachingLog = async (req, res) => {
             return res.status(401).json(error("Please login first."));
         }
 
-        if (user.role !== "STAFF") {
-            return res.status(403).json(
-                error("Only staff can delete their teaching logs.")
-            );
-        }
-
         if (!isValidId(logId)) {
             return res.status(400).json(error("Invalid teaching log ID."));
         }
@@ -524,10 +505,8 @@ const deleteTeachingLog = async (req, res) => {
         const [logs] = await db.execute(
             `SELECT tl.log_id, tl.status
              FROM teaching_logs tl
-             INNER JOIN schedules s
-                ON tl.schedule_id = s.schedule_id
              WHERE tl.log_id = ?
-             AND s.staff_id = ?`,
+             AND tl.staff_id = ?`,
             [logId, user.user_id]
         );
 
@@ -575,12 +554,6 @@ const reviewTeachingLog = async (req, res) => {
 
         if (!user) {
             return res.status(401).json(error("Please login first."));
-        }
-
-        if (user.role !== "ADMIN") {
-            return res.status(403).json(
-                error("Only admin can review teaching logs.")
-            );
         }
 
         if (!isValidId(logId)) {
