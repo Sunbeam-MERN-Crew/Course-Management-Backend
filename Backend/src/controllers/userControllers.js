@@ -18,14 +18,16 @@ const createUser = async (req, res) => {
       designation,
     ]);
 
-    return res.status(201).json(success({ user_id: result.insertId }));
-  } catch (err) {
-    // console.error("Create User Error:", err);
-    // Log error details for debugging
+    return res.status(201).json(success({ user_id: result.insertId })); // changes by diksha due to error
+  } catch (error) {
+    console.error("Create User Error:", error);
 
-    return res.status(500).json(error("Error creating user"));
+    res.status(500).json({
+        status: "error",
+        message: "Error creating user"
+    });
   }
-};
+}
 
 const getAllUsers = async (req, res) => {
   try {
