@@ -6,6 +6,14 @@ const createUser = async (req, res) => {
   try {
     const { full_name, email, password, role, designation } = req.body;
 
+    if (!full_name || !email || !password || !role) {
+      return res
+        .status(400)
+        .json(error("Full name, email, password and role are required"));
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
     const sql = `INSERT INTO users
             (full_name, email, password_hash, role, designation)
             VALUES (?, ?, ?, ?, ?)`;
@@ -13,9 +21,9 @@ const createUser = async (req, res) => {
     const [result] = await db.execute(sql, [
       full_name,
       email,
-      password,
+      hashedPassword,
       role,
-      designation,
+      designation || null,
     ]);
 
     return res.status(201).json(success({ user_id: result.insertId })); // changes by diksha due to error
@@ -26,6 +34,15 @@ const createUser = async (req, res) => {
         status: "error",
         message: "Error creating user"
     });
+    return res.status(201).json(success({ user_id: result.insertId }));
+  } catch (err) {
+    console.error("Create User Error:", err);
+
+    if (err.code === "ER_DUP_ENTRY") {
+      return res.status(409).json(error("Email already exists"));
+    }
+
+    return res.status(500).json(error("Error creating user"));
   }
 }
 
