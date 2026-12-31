@@ -10,6 +10,8 @@ const userRoutes = require("./routes/userRoutes");
 const dailyScheduleRoutes = require("./routes/dailyScheduleRoutes");
 const weeklyScheduleRoutes = require("./routes/weeklyScheduleRoutes");
 const teachinglogsRoutes = require("./routes/teachinglogsRoutes");
+const adminDashRoutes = require("./routes/adminDashRoutes");
+const staffDashRoutes = require("./routes/staffDashRoutes");
 const staffRoutes = require("./routes/staffRoutes");
 
 const app = express();
@@ -24,6 +26,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/schedules/weekly", weeklyScheduleRoutes);
 app.use("/api/schedules", dailyScheduleRoutes);
 app.use("/api/logs", teachinglogsRoutes);
+app.use("/api/dashboard/admin", adminDashRoutes);
+app.use("/api/dashboard/staff", staffDashRoutes);
 app.use("/api/staff", staffRoutes);
 
 app.listen(PORT, () => {
